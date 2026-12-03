@@ -1,99 +1,129 @@
 # Podclip
 
-Podclip is open-source podcast multicamera editing for Adobe Premiere Pro, with
-no monthly subscription. It creates a rough cut by detecting which
-microphone is active and routing each voice to a selected camera angle. Podclip
-duplicates the selected sequence before applying any cuts, so the source
-sequence remains unchanged. Videos must be shot with audio multi-track in mind. 
+Podclip is a free, open-source Premiere Pro extension that makes a rough
+multicamera cut of a podcast, with no monthly subscription. It reads each
+speaker's microphone track, works out who is talking, and switches to the camera
+angle you assigned to that speaker. Every edit goes into a duplicate of your
+sequence, so the original is left alone.
 
-I feel good about calling this version of podclip stable, for now. But note, i have my hands in a lot of baskets and staying on top of this project may mean new releases are slower than you'd want. With agents all of this is possible but it's certainly not my full time gig. Please submit a well articulated issue that's documented and repeatable and I can come up with a fix. 
+Videos must be shot with multi-track audio in mind: one microphone track per
+speaker. Podclip cannot separate voices that share a track.
 
-## Current scope
+I feel good about calling this version of Podclip stable, for now. But note, I
+have my hands in a lot of baskets and staying on top of this project may mean
+new releases are slower than you'd want. With agents all of this is possible but
+it's certainly not my full-time gig. Please submit a well-articulated issue
+that's documented and repeatable and I can come up with a fix.
 
-- One microphone per speaker.
-- One or more video tracks tagged with the speakers they show.
-- Standard output mode: razor parallel video tracks and enable the selected
-  camera for each segment.
-- Per-microphone dB thresholds, cut delay, minimum speech duration, and lead-in
-  controls.
+## Install
 
-Podclip does not currently provide transcript-aware edits, a preview-before-write
-screen, saved presets, or Premiere multicam-source output.
+You need Adobe Premiere Pro 2022 or newer on macOS. Windows is not supported.
 
-## Setup assumptions and failure behavior
+1. Download the `.pkg` from the
+   [latest release](https://github.com/treydoe1/podclip-plugin/releases/latest).
+2. Open it and follow the macOS installer prompts.
+3. Restart Premiere and open **Window → Extensions → Podclip**.
 
-Each speaker must have a separate microphone track, and each video
-angle must be tagged with every speaker it can show. Podclip makes deterministic
-routing decisions from audio levels and those tags; it does not use a transcript
-to infer who should be on screen.
+The package includes FFmpeg and FFprobe for both Apple silicon and Intel, so
+there is nothing else to install. The extension is signed, so Premiere loads it
+without any developer settings.
 
-- If an expected audio or video lane is missing, Podclip stops before duplicating
-  or changing the sequence.
-- If two or more microphones cross their thresholds, Podclip treats a microphone
-  that is at least 6 dB louder than the others as the active speaker. Otherwise,
-  it treats the speakers as overlapping and selects an angle tagged for that
-  exact group, or the smallest tagged angle that includes all of them.
-- If no angle covers an overlapping group, Podclip falls back to the loudest
-  active speaker's single-speaker angle. If that mapping is also unavailable, it
-  holds the current shot.
-- When wide-shot selection is disabled, overlapping speech holds the current shot
-  rather than choosing between speakers.
-- Silence holds the current shot. Attack, release, cut-delay, and minimum-shot
-  timing prevent brief sounds or waveform gaps from causing immediate cuts.
-- If analysis produces only one camera state, Podclip stops without writing edits
-  and asks the user to check thresholds, microphone isolation, and track setup.
+## Use
 
-For example, if A1 and A2 are equally active and V3 is tagged for both speakers,
-Podclip selects V3. If no angle is tagged for both, it uses the louder speaker's
-single-speaker angle when one is available; otherwise it keeps the previous
-angle.
+1. Put each speaker's microphone on its own audio track and each camera on its
+   own video track.
+2. Open Podclip and set **Voice lanes** and **Video angles** to match.
+3. Under **Speakers shown**, mark which speakers appear in each video angle.
+4. Adjust the thresholds and timing if needed.
+5. Select **Scan Timeline** and confirm Podclip found the tracks you expect.
+6. Select **Build Speaker Cut**.
+
+Podclip analyzes the source media with FFmpeg, duplicates the sequence, opens
+the duplicate, and cuts there. It razors the stacked video tracks and enables
+the chosen camera in each segment.
+
+The settings are a voice threshold (overall or per lane), reaction delay,
+minimum shot length, speaker lead-in, and how often to use group shots.
+
+## How it picks a shot
+
+Podclip decides from audio levels and your routing alone. It does not read a
+transcript to work out who should be on screen.
+
+- If one microphone is over its threshold, Podclip cuts to that speaker's angle.
+- If several are over, a microphone at least 6 dB louder than the others wins.
+  Otherwise Podclip treats the speakers as overlapping and looks for an angle
+  tagged with exactly that group, then for the smallest angle that includes all
+  of them.
+- If no angle covers the group, Podclip uses the loudest speaker's own angle. If
+  that speaker has none, it holds the current shot.
+- With **Group shots** set to Off, overlapping speech holds the current shot.
+- Silence holds the current shot. The timing settings keep short noises and gaps
+  in the waveform from causing a cut.
+
+For example, if A1 and A2 are equally loud and V3 is tagged for both speakers,
+Podclip cuts to V3. If no angle is tagged for both, it cuts to the louder
+speaker's own angle, or stays on the previous angle if there isn't one.
+
+Podclip stops before touching the project in two cases:
+
+- An expected audio or video track is missing. It stops before duplicating the
+  sequence.
+- The analysis finds only one camera state. It writes no edits and asks you to
+  check thresholds, microphone isolation, and track setup.
+
+## What it doesn't do
+
+- Transcript-aware edits.
+- A preview before it writes the cut.
+- Saved presets.
+- Premiere multicam source sequences as output.
 
 ## Compatibility
 
 | Component | Status |
 | --- | --- |
-| Adobe Premiere Pro | Manifest permits 2022 and newer; signed panel launch tested on 26.3. Full editing compatibility with 26.5.1 has not been verified. |
-| macOS | Tested on macOS 26.4 on Apple silicon |
+| Adobe Premiere Pro | Manifest permits 2022 and newer; Scan Timeline and Build Speaker Cut tested on 27.0.0 (Premiere Pro 2027) |
+| macOS | Tested on macOS 27.2 on Apple silicon |
 | Intel Macs | Bundled Intel runtime verified under Rosetta; native Premiere test pending |
 | Windows | Not supported |
 
-Podclip uses Adobe's legacy CEP extension platform and Premiere's undocumented QE
-DOM for razor operations. It checks for the QE razor before duplicating a
-sequence, but a successful check does not prove that edits will behave correctly
-in every Premiere release. Test the complete scan, duplicate, and cut flow on a
-disposable project before claiming support for a new version.
+The signed 0.1.13 extension, installed to the system CEP extensions folder,
+loaded and completed Scan Timeline and Build Speaker Cut in Premiere Pro 27.0.0
+on macOS 27.2 with CEP `PlayerDebugMode` disabled. Earlier, the same build
+loaded in Premiere Pro 26.5.2 on macOS 26.6.2. Premiere Pro 27.0.0 is the
+current Premiere release as of November 2026.
 
-The signed extension, copied into place the way the 0.1.13 installer does it,
-loaded in Premiere Pro 26.5.2 on macOS 26.6.2 with CEP `PlayerDebugMode`
-disabled. Before each release, test Scan Timeline and Build Speaker Cut on a
-disposable project and verify installation on a clean macOS user account in
-each Premiere version claimed as supported.
+Podclip is built on Adobe's legacy CEP extension platform and uses Premiere's
+undocumented QE DOM for razor cuts. It checks that the QE razor exists before
+duplicating a sequence, but that check does not prove the edits behave correctly
+in every Premiere release. On a Premiere version not listed above, run the whole
+scan and cut on a disposable project first.
 
-Adobe lists 26.5.1 as the current stable Premiere release as of September 2026.
 Adobe's [CEP transition schedule](https://blog.developer.adobe.com/en/publish/2026/09/investing-in-the-future-of-creative-cloud-extensibility-uxp-comes-to-our-flagship-applications)
-sets December 2028 for CEP to be disabled by default in Premiere. A move to UXP
-will be needed for long-term compatibility; it is a separate migration because
-UXP does not provide a direct replacement for this panel's Node and QE usage.
+sets December 2028 for CEP to be disabled by default in Premiere. Podclip will
+need to move to UXP to keep working after that. UXP has no direct replacement
+for this panel's Node and QE usage, so that is a separate migration.
 
-## Requirements
+## Uninstall
 
-- Adobe Premiere Pro 2022 or newer.
-- macOS.
-- No separate FFmpeg installation. Podclip includes LGPL-compatible Apple
-  silicon and Intel runtimes.
-
-## Install from source
-
-Clone the repository and enter it:
+Quit Premiere and remove the installed copy:
 
 ```bash
-git clone https://github.com/treydoe1/podclip-public-release.git
-cd podclip-public-release
+sudo rm -rf "/Library/Application Support/Adobe/CEP/extensions/com.podclip.panel"
 ```
 
-Allow Premiere to load an unsigned development extension. The exact CSXS version
-used varies by Premiere release, so enabling versions 11 through 14 covers the
-currently supported range:
+## Run from source
+
+Clone the repository:
+
+```bash
+git clone https://github.com/treydoe1/podclip-plugin.git
+cd podclip-plugin
+```
+
+Allow Premiere to load an unsigned extension. The CSXS version depends on the
+Premiere release, so set versions 11 through 14:
 
 ```bash
 for version in 11 12 13 14; do
@@ -101,13 +131,7 @@ for version in 11 12 13 14; do
 done
 ```
 
-Premiere 26.3 uses CSXS 12. If Podclip appears in the Extensions menu but opens
-blank, check `~/Library/Logs/CSXS/CEP12-PPRO.log` for `invalidSignature` and
-verify `defaults read com.adobe.CSXS.12 PlayerDebugMode` returns `1`. Restart
-Premiere after changing that setting. It allows unsigned CEP extensions for this
-user, so leave it enabled only while testing development builds.
-
-Link the checkout into the per-user CEP extensions folder:
+Link the checkout into your user CEP extensions folder:
 
 ```bash
 mkdir -p "$HOME/Library/Application Support/Adobe/CEP/extensions"
@@ -116,57 +140,40 @@ ln -s "$(pwd)" "$HOME/Library/Application Support/Adobe/CEP/extensions/com.podcl
 
 Restart Premiere, then open **Window → Extensions → Podclip**.
 
-## One-click installer
+Premiere 26.3 and 27.0 use CSXS 12. If Podclip appears in the Extensions menu
+but opens blank, check `~/Library/Logs/CSXS/CEP12-PPRO.log` for
+`invalidSignature` and verify that
+`defaults read com.adobe.CSXS.12 PlayerDebugMode` returns `1`. Restart Premiere
+after changing the setting.
 
-Download the signed `.pkg` from the latest GitHub release, open it, and follow
-the macOS installer prompts. The installer includes Podclip, FFmpeg, and FFprobe;
-no Homebrew setup is required. The extension is signed, so Premiere loads it
-without CEP `PlayerDebugMode` or any other developer setting.
+`PlayerDebugMode` lets any unsigned CEP extension load for your user account, so
+leave it on only while you are testing development builds.
 
-## Use
-
-1. Arrange one speaker microphone per audio lane and the matching cameras on
-   separate video lanes.
-2. Open Podclip and set the voice-lane and video-angle counts.
-3. Route each video angle to the voices visible in that shot.
-4. Adjust thresholds and timing if needed.
-5. Select **Scan Timeline** and confirm the expected tracks are found.
-6. Select **Build Speaker Cut**.
-
-Podclip analyzes the source media with FFmpeg, duplicates the checked sequence,
-opens that duplicate, and applies the edit to the duplicate only.
-
-## Uninstall
-
-Quit Premiere and remove the development symlink:
+To remove the development copy, quit Premiere and delete the symlink:
 
 ```bash
 rm "$HOME/Library/Application Support/Adobe/CEP/extensions/com.podclip.panel"
 ```
 
-If Podclip was installed with the package, quit Premiere and remove that copy:
+You can also delete the `PlayerDebugMode` values you set, unless another
+unsigned CEP panel still needs them. They are shared by all CEP panels.
 
-```bash
-sudo rm -rf "/Library/Application Support/Adobe/CEP/extensions/com.podclip.panel"
-```
+## Development
 
-If you no longer use any unsigned CEP extensions, you may also remove the
-`PlayerDebugMode` values you enabled during development. Those preferences are
-shared with other CEP panels, so do not remove them if another unsigned panel
-still needs them.
-
-## Development checks
-
-Run the complete local check suite:
+Run the local checks:
 
 ```bash
 ./scripts/check.sh
 ```
 
-The suite validates shell scripts, the CEP manifest, browser JavaScript,
-ExtendScript syntax compatibility, and deterministic cut-decision behavior.
+They cover the shell scripts, the CEP manifest, the panel JavaScript,
+ExtendScript syntax compatibility, and the cut-decision logic.
 
-## Build a signed installer
+Before each release, run Scan Timeline and Build Speaker Cut on a disposable
+project, and install the package on a clean macOS user account, in every
+Premiere version the release claims to support.
+
+### Build a signed installer
 
 ```bash
 SIGN_ZXP=1 \
@@ -178,13 +185,13 @@ INSTALLER_SIGN_IDENTITY='Developer ID Installer: Your Name (TEAMID)' \
 ./scripts/build-installer-pkg.sh
 ```
 
-Build output is written to `dist/`. The package installs the signed Podclip
-extension, including both bundled FFmpeg architectures, into
-`/Library/Application Support/Adobe/CEP/extensions/com.podclip.panel` with its
-signature intact. The build refuses to create an installer unless the CEP extension and its bundled executables are
-signed. External releases should also be notarized before distribution.
+The package is written to `dist/`. It installs the signed extension, with both
+FFmpeg architectures, into
+`/Library/Application Support/Adobe/CEP/extensions/com.podclip.panel` and keeps
+the signature intact. The build fails unless the CEP extension and its bundled
+executables are signed. Notarize the package before distributing it.
 
-## Project layout
+### Project layout
 
 ```text
 CSXS/                 CEP manifest
@@ -192,22 +199,20 @@ client/               Panel UI, analyzer, and cut-decision logic
 host/                 Premiere ExtendScript bridge
 installer/scripts/    macOS package lifecycle scripts
 scripts/              Build, signing, and validation scripts
-tests/                Deterministic Node-based checks
+tests/                Node-based checks
 ```
 
 ## Contributing and security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes. Report security
-issues privately using the process in [SECURITY.md](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes. Report
+security issues privately, as described in [SECURITY.md](SECURITY.md).
 
-Third-party software and trademark information is documented in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-The project's independent-development statement is documented in
-[PROVENANCE.md](PROVENANCE.md).
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) covers third-party software and
+trademarks. [PROVENANCE.md](PROVENANCE.md) is the project's
+independent-development statement.
 
 ## License
 
-Podclip is available under the [MIT License](LICENSE). Bundled FFmpeg binaries
-remain under the FFmpeg project's LGPL terms described in
+Podclip is available under the [MIT License](LICENSE). The bundled FFmpeg
+binaries remain under the FFmpeg project's LGPL terms, described in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
