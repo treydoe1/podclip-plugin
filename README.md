@@ -1,13 +1,12 @@
 # Podclip
 
 Podclip is open-source podcast multicamera editing for Adobe Premiere Pro, with
-no monthly subscription. It creates a rough speaker cut by detecting which
+no monthly subscription. It creates a rough cut by detecting which
 microphone is active and routing each voice to a selected camera angle. Podclip
 duplicates the selected sequence before applying any cuts, so the source
-sequence remains unchanged.
+sequence remains unchanged. Videos must be shot with audio multi-track in mind. 
 
-Podclip is currently beta software. Test it on duplicate project files before
-using it in production.
+I feel good about calling this version of podclip stable, for now. But note, i have my hands in a lot of baskets and staying on top of this project may mean new releases are slower than you'd want. With agents all of this is possible but it's certainly not my full time gig. Please submit a well articulated issue that's documented and repeatable and I can come up with a fix. 
 
 ## Current scope
 
@@ -23,8 +22,7 @@ screen, saved presets, or Premiere multicam-source output.
 
 ## Setup assumptions and failure behavior
 
-Podclip treats the timeline layout and voice-to-angle routing as its trust
-boundary. Each speaker must have a separate microphone lane, and each video
+Each speaker must have a separate microphone track, and each video
 angle must be tagged with every speaker it can show. Podclip makes deterministic
 routing decisions from audio levels and those tags; it does not use a transcript
 to infer who should be on screen.
